@@ -5,50 +5,189 @@
     <meta charset="UTF-8" />
     <title>HLS Downloader</title>
     <style>
+        :root {
+            --bg: #0f172a;
+            /* slate-900 */
+            --panel: #0b1223;
+            /* dark panel */
+            --card: #0b1223;
+            --text: #e2e8f0;
+            /* slate-200 */
+            --muted: #94a3b8;
+            /* slate-400 */
+            --primary: #4f46e5;
+            /* indigo-600 */
+            --primary-hover: #4338ca;
+            /* indigo-700 */
+            --secondary: #64748b;
+            /* slate-500 */
+            --secondary-hover: #475569;
+            /* slate-600 */
+            --border: #1f2937;
+            /* slate-800 */
+            --success: #10b981;
+            /* emerald-500 */
+            --shadow: 0 8px 24px rgba(2, 6, 23, 0.6);
+        }
+
+        html,
         body {
-            font-family: sans-serif;
-            margin: 10px;
-            width: 320px;
+            margin: 0;
+            padding: 0;
+            width: 360px;
+            color: var(--text);
+            background: linear-gradient(180deg, #0b1223, #0f172a);
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
         }
 
-        button {
-            margin: 4px 0;
-            padding: 4px 8px;
+        .container {
+            padding: 12px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary), #06b6d4);
+            box-shadow: var(--shadow);
+        }
+
+        h3 {
+            margin: 0;
+            font-size: 16px;
+            letter-spacing: 0.2px;
+        }
+
+        .subtitle {
+            margin: 6px 0 10px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            color: #fff;
             cursor: pointer;
+            transition: background 160ms ease, transform 80ms ease, border-color 160ms ease;
+            box-shadow: var(--shadow);
         }
 
-        #urls {
-            max-height: 220px;
-            overflow-y: auto;
-            margin-top: 8px;
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--secondary-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            filter: grayscale(20%);
+        }
+
+        .select {
+            flex: 1;
+            min-width: 80px;
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 8px;
             font-size: 12px;
         }
 
+        #status {
+            font-size: 12px;
+            margin-top: 6px;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(79, 70, 229, 0.08);
+        }
+
+        #urls {
+            max-height: 240px;
+            overflow-y: auto;
+            margin-top: 10px;
+            font-size: 12px;
+            padding-right: 2px;
+        }
+
         .url-item {
-            border: 1px solid #ddd;
-            padding: 6px;
-            margin-bottom: 6px;
-            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
         }
 
         .url-text {
             word-break: break-all;
-            margin-bottom: 4px;
+            margin-bottom: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            color: #cbd5e1;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
         }
     </style>
 </head>
 
 <body>
-    <h3>HLS Downloader</h3>
-    <p style="font-size: 12px;">
-        Click <b>Scan</b> to find .m3u8 URLs on this page.<br />
-        Works only for non-DRM HLS streams.
-    </p>
-    <button id="scan">Scan for HLS URLs</button>
+    <div class="container">
+        <div class="header">
+            <div class="logo"
+                 aria-hidden="true"></div>
+            <h3>HLS Downloader</h3>
+        </div>
+        <p class="subtitle">
+            Click <b>Scan</b> to find .m3u8 URLs on this page.
+            Works only for non-DRM HLS streams.
+        </p>
 
-    <div id="status"
-         style="font-size: 12px; margin-top: 6px;"></div>
-    <div id="urls"></div>
+        <div class="toolbar">
+            <button id="scan"
+                    class="btn btn-primary">Scan for HLS URLs</button>
+        </div>
+
+        <div id="status"></div>
+        <div id="urls"></div>
+    </div>
 
     <script src="popup.js"></script>
 </body>

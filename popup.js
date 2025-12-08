@@ -1,6 +1,8 @@
 const scanBtn = document.getElementById('scan');
 const statusEl = document.getElementById('status');
 const urlsContainer = document.getElementById('urls');
+// Maintain a set of URLs we've already shown/downloaded this session
+const seenUrls = new Set();
 
 scanBtn.addEventListener('click', scanForHls);
 
@@ -10,8 +12,11 @@ async function getActiveTab() {
 }
 
 async function scanForHls() {
+  // Prevent concurrent scans and clear old content immediately
+  scanBtn.disabled = true;
   statusEl.textContent = 'Scanning for .m3u8 URLs...';
-  urlsContainer.innerHTML = '';
+  // Use replaceChildren to clear and detach any lingering nodes/listeners
+  urlsContainer.replaceChildren();
 
   const tab = await getActiveTab();
   if (!tab) {
@@ -54,17 +59,25 @@ async function scanForHls() {
     });
 
     const hlsUrls = (results[0] && results[0].result) || [];
+    // Only show URLs not seen before in this popup session
+    const newUrls = hlsUrls.filter((u) => !seenUrls.has(u));
 
-    if (!hlsUrls.length) {
-      statusEl.textContent = 'No .m3u8 URLs found. Try playing the video, then scan again.';
+    if (!newUrls.length) {
+      statusEl.textContent = 'No new .m3u8 URLs. Try playing the video, then scan again.';
       return;
     }
 
-    statusEl.textContent = `Found ${hlsUrls.length} HLS URL(s).`;
-    renderUrlList(hlsUrls);
+    statusEl.textContent = `Found ${newUrls.length} new HLS URL(s).`;
+    // Fresh render after clearing
+    renderUrlList(newUrls);
+    // Mark them as seen for subsequent scans
+    newUrls.forEach((u) => seenUrls.add(u));
   } catch (err) {
     console.error(err);
     statusEl.textContent = 'Error while scanning (see console).';
+  } finally {
+    // Re-enable scan after completion
+    scanBtn.disabled = false;
   }
 }
 
@@ -80,14 +93,15 @@ function renderUrlList(urls) {
 
     const loadBtn = document.createElement('button');
     loadBtn.textContent = 'Load qualities';
+    loadBtn.className = 'btn btn-secondary';
 
     const select = document.createElement('select');
-    select.style.marginLeft = '6px';
+    select.className = 'select';
     select.disabled = true;
 
     const downloadBtn = document.createElement('button');
     downloadBtn.textContent = 'Download';
-    downloadBtn.style.marginLeft = '6px';
+    downloadBtn.className = 'btn btn-primary';
     downloadBtn.addEventListener('click', () => startDownload(url, index, select));
 
     loadBtn.addEventListener('click', async () => {
@@ -105,12 +119,19 @@ function renderUrlList(urls) {
           select.appendChild(opt);
           select.disabled = false;
         } else {
-          variants.forEach((v) => {
+          const sorted = variants.slice().sort((a, b) => {
+            const ah = a.resolution ? parseInt(a.resolution.split('x')[1], 10) : 0;
+            const bh = b.resolution ? parseInt(b.resolution.split('x')[1], 10) : 0;
+            if (bh !== ah) return bh - ah;
+            return (b.bandwidth || 0) - (a.bandwidth || 0);
+          });
+          sorted.forEach((v) => {
             const opt = document.createElement('option');
             opt.value = v.url;
             const bw = v.bandwidth ? `${Math.round(v.bandwidth / 1000)} kbps` : 'unknown';
             const res = v.resolution || 'auto';
-            opt.textContent = `${res} • ${bw}`;
+            const codecLabel = v.codecs ? v.codecs.split(',')[0] : 'codecs: n/a';
+            opt.textContent = `${res} • ${bw} • ${codecLabel}` + (v.isVideo ? '' : ' (audio-only?)');
             select.appendChild(opt);
           });
           select.disabled = false;
@@ -125,9 +146,13 @@ function renderUrlList(urls) {
     });
 
     wrapper.appendChild(text);
-    wrapper.appendChild(loadBtn);
-    wrapper.appendChild(select);
-    wrapper.appendChild(downloadBtn);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.appendChild(loadBtn);
+    actions.appendChild(select);
+    actions.appendChild(downloadBtn);
+
+    wrapper.appendChild(actions);
     urlsContainer.appendChild(wrapper);
   });
 }
@@ -151,13 +176,16 @@ async function getVariants(m3u8Url) {
           if (line.startsWith('#EXT-X-STREAM-INF')) {
             const bwMatch = line.match(/BANDWIDTH=(\d+)/);
             const resMatch = line.match(/RESOLUTION=(\d+x\d+)/);
+            const codecsMatch = line.match(/CODECS=\"([^\"]+)\"/);
             const bandwidth = bwMatch ? parseInt(bwMatch[1], 10) : 0;
             const resolution = resMatch ? resMatch[1] : undefined;
+            const codecs = codecsMatch ? codecsMatch[1] : undefined;
+            const isVideo = !!(resolution || (codecs && /avc1|hev1|hvc1|vp9|av01/i.test(codecs)));
             let j = i + 1;
             while (j < lines.length && (!lines[j].trim() || lines[j].trim().startsWith('#'))) j++;
             if (j < lines.length) {
               const variantUrl = new URL(lines[j].trim(), url).toString();
-              variants.push({ bandwidth, resolution, url: variantUrl });
+              variants.push({ bandwidth, resolution, codecs, isVideo, url: variantUrl });
             }
           }
         }
@@ -189,7 +217,7 @@ async function startDownload(m3u8Url, index, selectEl) {
         }
         const text = await res.text();
 
-        // Master playlist: choose highest bandwidth variant
+        // Master playlist: choose best video variant
         if (text.includes('#EXT-X-STREAM-INF')) {
           const lines = text.split('\n');
           const variants = [];
@@ -198,7 +226,11 @@ async function startDownload(m3u8Url, index, selectEl) {
             const line = lines[i].trim();
             if (line.startsWith('#EXT-X-STREAM-INF')) {
               const bwMatch = line.match(/BANDWIDTH=(\d+)/);
+              const resMatch = line.match(/RESOLUTION=(\d+x\d+)/);
+              const codecsMatch = line.match(/CODECS=\"([^\"]+)\"/);
               const bandwidth = bwMatch ? parseInt(bwMatch[1], 10) : 0;
+              const resolution = resMatch ? resMatch[1] : undefined;
+              const codecs = codecsMatch ? codecsMatch[1] : undefined;
 
               // Next non-comment line is the variant URL
               let j = i + 1;
@@ -207,7 +239,8 @@ async function startDownload(m3u8Url, index, selectEl) {
               }
               if (j < lines.length) {
                 const variantUrl = new URL(lines[j].trim(), url).toString();
-                variants.push({ bandwidth, url: variantUrl });
+                const isVideo = !!(resolution || (codecs && /avc1|hev1|hvc1|vp9|av01/i.test(codecs)));
+                variants.push({ bandwidth, resolution, codecs, isVideo, url: variantUrl });
               }
             }
           }
@@ -224,9 +257,16 @@ async function startDownload(m3u8Url, index, selectEl) {
             }
           }
 
-          variants.sort((a, b) => b.bandwidth - a.bandwidth);
-          console.log('[HLS Downloader] Using highest bandwidth variant:', variants[0]);
-          return variants[0].url;
+          const videoVariants = variants.filter((v) => v.isVideo);
+          const list = (videoVariants.length ? videoVariants : variants).slice();
+          list.sort((a, b) => {
+            const ah = a.resolution ? parseInt(a.resolution.split('x')[1], 10) : 0;
+            const bh = b.resolution ? parseInt(b.resolution.split('x')[1], 10) : 0;
+            if (bh !== ah) return bh - ah;
+            return (b.bandwidth || 0) - (a.bandwidth || 0);
+          });
+          console.log('[HLS Downloader] Using best variant:', list[0]);
+          return list[0].url;
         }
 
         // Already a media playlist
