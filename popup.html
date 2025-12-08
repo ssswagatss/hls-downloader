@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8" />
+    <title>HLS Downloader</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 10px;
+            width: 320px;
+        }
+
+        button {
+            margin: 4px 0;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+
+        #urls {
+            max-height: 220px;
+            overflow-y: auto;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+
+        .url-item {
+            border: 1px solid #ddd;
+            padding: 6px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+        }
+
+        .url-text {
+            word-break: break-all;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <h3>HLS Downloader</h3>
+    <p style="font-size: 12px;">
+        Click <b>Scan</b> to find .m3u8 URLs on this page.<br />
+        Works only for non-DRM HLS streams.
+    </p>
+    <button id="scan">Scan for HLS URLs</button>
+
+    <div id="status"
+         style="font-size: 12px; margin-top: 6px;"></div>
+    <div id="urls"></div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>

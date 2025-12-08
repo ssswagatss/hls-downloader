@@ -1,0 +1,17 @@
+{
+    "manifest_version": 3,
+    "name": "HLS Video Downloader (Non-DRM)",
+    "version": "1.0",
+    "description": "Find and download non-DRM HLS (.m3u8) streams from the current tab.",
+    "permissions": [
+        "scripting",
+        "activeTab"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "HLS Downloader"
+    }
+}
