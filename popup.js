@@ -326,12 +326,113 @@ async function startDownload(m3u8Url, index, selectEl) {
 
       try {
         const safeName = 'hls_video_' + Date.now() + '.ts';
-        alert('HLS Downloader: Starting download in this tab. This may take a while for long videos.');
+        function showToast(message, type = 'info', duration = 4000) {
+          const containerId = '__hls_dl_toast_container__';
+          let container = document.getElementById(containerId);
+          if (!container) {
+            container = document.createElement('div');
+            container.id = containerId;
+            container.style.position = 'fixed';
+            container.style.zIndex = '2147483647';
+            container.style.right = '16px';
+            container.style.bottom = '16px';
+            container.style.display = 'flex';
+            container.style.flexDirection = 'column';
+            container.style.gap = '8px';
+            container.style.pointerEvents = 'none';
+            document.body.appendChild(container);
+          }
+
+          const toast = document.createElement('div');
+          toast.textContent = message;
+          toast.style.pointerEvents = 'auto';
+          toast.style.maxWidth = '360px';
+          toast.style.padding = '10px 12px';
+          toast.style.borderRadius = '6px';
+          toast.style.boxShadow = '0 6px 16px rgba(0,0,0,0.2)';
+          toast.style.color = '#111';
+          toast.style.font = '14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial';
+          toast.style.background = type === 'error' ? '#ffd6d6' : type === 'success' ? '#d7f7d9' : '#f0f4ff';
+          toast.style.border = '1px solid ' + (type === 'error' ? '#ff9b9b' : type === 'success' ? '#85df8d' : '#b8c6ff');
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          toast.style.transition = 'opacity 160ms ease, transform 160ms ease';
+
+          container.appendChild(toast);
+          requestAnimationFrame(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateY(0)';
+          });
+
+          const hide = () => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px)';
+            setTimeout(() => toast.remove(), 180);
+          };
+
+          const timeout = setTimeout(hide, duration);
+          toast.addEventListener('click', () => {
+            clearTimeout(timeout);
+            hide();
+          });
+        }
+
+        showToast('HLS Downloader: Starting download in this tab. This may take a while for long videos.', 'info', 5000);
         await downloadHls(m3u8Url, safeName);
-        alert('HLS Downloader: Download triggered.');
+        showToast('HLS Downloader: Download triggered.', 'success');
       } catch (e) {
         console.error('[HLS Downloader] Error:', e);
-        alert('HLS Downloader error: ' + e.message);
+        function showToast(message, type = 'info', duration = 4500) {
+          const containerId = '__hls_dl_toast_container__';
+          let container = document.getElementById(containerId);
+          if (!container) {
+            container = document.createElement('div');
+            container.id = containerId;
+            container.style.position = 'fixed';
+            container.style.zIndex = '2147483647';
+            container.style.right = '16px';
+            container.style.bottom = '16px';
+            container.style.display = 'flex';
+            container.style.flexDirection = 'column';
+            container.style.gap = '8px';
+            container.style.pointerEvents = 'none';
+            document.body.appendChild(container);
+          }
+
+          const toast = document.createElement('div');
+          toast.textContent = message;
+          toast.style.pointerEvents = 'auto';
+          toast.style.maxWidth = '360px';
+          toast.style.padding = '10px 12px';
+          toast.style.borderRadius = '6px';
+          toast.style.boxShadow = '0 6px 16px rgba(0,0,0,0.2)';
+          toast.style.color = '#111';
+          toast.style.font = '14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial';
+          toast.style.background = type === 'error' ? '#ffd6d6' : type === 'success' ? '#d7f7d9' : '#f0f4ff';
+          toast.style.border = '1px solid ' + (type === 'error' ? '#ff9b9b' : type === 'success' ? '#85df8d' : '#b8c6ff');
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          toast.style.transition = 'opacity 160ms ease, transform 160ms ease';
+
+          container.appendChild(toast);
+          requestAnimationFrame(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateY(0)';
+          });
+
+          const hide = () => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px)';
+            setTimeout(() => toast.remove(), 180);
+          };
+
+          const timeout = setTimeout(hide, duration);
+          toast.addEventListener('click', () => {
+            clearTimeout(timeout);
+            hide();
+          });
+        }
+        showToast('HLS Downloader error: ' + e.message, 'error');
       }
     },
     args: [m3u8Url, selectEl && !selectEl.disabled ? selectEl.value : undefined],
